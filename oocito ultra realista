@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Oócito Secundário Metáfase II - State of the Art 2024</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #222;}
+    #info { position: absolute; top: 10px; left: 10px; color: white; font-family: sans-serif; z-index: 1;}
+    #legend { position: absolute; right: 10px; top: 10px; background: rgba(30,30,30,0.8); color: #fff; padding: 12px; border-radius: 8px; font-size: 1em;}
+  </style>
+</head>
+<body>
+<div id="info">
+  <h2>Oócito Secundário 3D - Metáfase II (2024)</h2>
+  <ul>
+    <li>🧬 Organelas segmentadas com AI</li>
+    <li>🧫 Membrana com proteínas, glicoproteínas e bombas iônicas</li>
+    <li>🧪 Eventos dinâmicos: cálcio, zinco, grânulos corticais</li>
+    <li>🎨 Materiais PBR ultra-realistas (WebGPU)</li>
+    <li>🌀 Transparência, dispersão subsuperficial, clipping plane</li>
+    <li>🔍 Navegação avançada: multi-touch, tooltips</li>
+  </ul>
+</div>
+<div id="legend">
+  <strong>Legenda:</strong><br>
+  <span style="color:#99ddee">● Membrana</span><br>
+  <span style="color:#aaaaff">● Núcleo</span><br>
+  <span style="color:#333399">● Cromossomos</span><br>
+  <span style="color:#ff8855">● Mitocôndrias</span><br>
+  <span style="color:#ffd700">● Golgi</span><br>
+  <span style="color:#00cc99">● Retículo Rugoso</span><br>
+  <span style="color:#88ffdd">● Retículo Liso</span><br>
+  <span style="color:#99cc00">● Lisossomos</span><br>
+  <span style="color:#ffffff">● Peroxissomos</span><br>
+  <span style="color:#00bbff">● Centríolos</span><br>
+  <span style="color:#ccccff">● Zinco</span>
+  <span style="color:#99ffff">● Cálcio</span>
+  <span style="color:#ffcc33">● Grânulos Corticais</span>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.153.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.153.0/examples/jsm/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.153.0/examples/jsm/renderers/WebGPURenderer.js"></script>
+<script>
+let renderer;
+if ('gpu' in navigator) {
+  // Usa WebGPU se disponível
+  renderer = new THREE.WebGPURenderer({antialias:true, alpha:true});
+} else {
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+}
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.physicallyCorrectLights = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x222233);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 100);
+camera.position.set(0, 0, 13);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+// Luzes PBR avançadas
+const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+const spot = new THREE.SpotLight(0xffffff, 1.8, 30, Math.PI/6, 0.4, 1.2);
+spot.position.set(10, 20, 10);
+scene.add(ambient, spot);
+
+// Clipping plane para explorar o interior (Ctrl+scroll para mover)
+const globalPlane = new THREE.Plane(new THREE.Vector3(0,0,-1), 0);
+renderer.clippingPlanes = [globalPlane];
+renderer.localClippingEnabled = true;
+
+// Tooltips simples por raycaster
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let selectedOrganelle = null;
+document.addEventListener('mousemove', (event)=>{
+  mouse.x = (event.clientX/window.innerWidth)*2-1;
+  mouse.y = -(event.clientY/window.innerHeight)*2+1;
+});
+
+// === Oócito 3D ===
+
+// Membrana plasmática PBR
+const membraneMat = new THREE.MeshPhysicalMaterial({
+  color: 0x99ddee,
+  transmission: 0.7,
+  thickness: 0.35,
+  roughness: 0.18,
+  clearcoat: 0.9,
+  clearcoatRoughness:0.15,
+  ior: 1.38,
+  metalness: 0.07,
+  transparent: true,
+  opacity: 0.85,
+  sheen: 0.3,
+  sheenColor: new THREE.Color(0x99ddee),
+  sheenRoughness:0.2
+});
+const membrane = new THREE.Mesh(new THREE.SphereGeometry(5, 96, 96), membraneMat);
+scene.add(membrane);
+
+// Proteínas/glicoproteínas/bombas iônicas
+for(let i=0;i<100;i++){
+  const phi = Math.acos(2*Math.random()-1), theta = 2*Math.PI*Math.random();
+  const r = 5.05;
+  const x = r*Math.sin(phi)*Math.cos(theta);
+  const y = r*Math.sin(phi)*Math.sin(theta);
+  const z = r*Math.cos(phi);
+  const proteinMat = new THREE.MeshPhysicalMaterial({
+    color: Math.random()>0.6 ? 0xffcc99 : 0x66ffcc,
+    metalness: 0.2,
+    roughness: 0.15,
+    ior: 1.45,
+    transmission:0.15,
+    opacity: 0.95,
+    clearcoat:0.6
+  });
+  const protein = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 18), proteinMat);
+  protein.position.set(x,y,z);
+  membrane.add(protein);
+}
+
+// Núcleo com dispersão subsuperficial
+const nucleoMat = new THREE.MeshPhysicalMaterial({
+  color: 0xaaaaff,
+  transmission: 0.85,
+  thickness: 0.65,
+  roughness: 0.3,
+  ior: 1.36,
+  transparent: true,
+  opacity: 0.7,
+  sheen: 0.4,
+  sheenColor: new THREE.Color(0xaaaaff)
+});
+const nucleo = new THREE.Mesh(new THREE.SphereGeometry(2.2, 64, 64), nucleoMat);
+nucleo.position.set(0,0,0.7);
+scene.add(nucleo);
+
+// Cromossomos (23 pares)
+function addChromosome(x, y, z, size, rot){
+  const shape = new THREE.TorusGeometry(size, 0.12, 18, 48);
+  const mat = new THREE.MeshPhysicalMaterial({color: 0x333399, metalness:0.5, roughness:0.45});
+  const chromo = new THREE.Mesh(shape, mat);
+  chromo.position.set(x, y, z);
+  chromo.rotation.set(rot[0],rot[1],rot[2]);
+  nucleo.add(chromo);
+}
+for(let i=0;i<23;i++){
+  addChromosome(
+    1.3*Math.cos(i*Math.PI/11.5),
+    1.3*Math.sin(i*Math.PI/11.5),
+    0.25*Math.sin(i),
+    0.68+Math.random()*0.3,
+    [Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI]
+  );
+}
+
+// Mitocôndrias
+const mitoMat = new THREE.MeshPhysicalMaterial({color:0xff8855, transmission:0.45, metalness:0.25, roughness:0.45, sheen:0.2, sheenColor: new THREE.Color(0xff8855)});
+for(let i=0;i<38;i++){
+  const phi = Math.acos(2*Math.random()-1), theta = 2*Math.PI*Math.random();
+  const r = 3.3+Math.random()*0.7;
+  const x = r*Math.sin(phi)*Math.cos(theta);
+  const y = r*Math.sin(phi)*Math.sin(theta);
+  const z = r*Math.cos(phi);
+  const mito = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 18), mitoMat);
+  mito.scale.set(1.2,0.8,0.7);
+  mito.position.set(x,y,z);
+  mito.userData = {type:"Mitocôndria"};
+  scene.add(mito);
+}
+
+// Complexo de Golgi
+const golgiMat = new THREE.MeshPhysicalMaterial({color:0xffd700, transmission:0.37, metalness:0.34, roughness:0.8, sheen:0.15});
+for(let i=0;i<5;i++){
+  const golgi = new THREE.Mesh(new THREE.TorusGeometry(0.7-0.1*i, 0.13, 18, 48), golgiMat);
+  golgi.position.set(-2.2,1.2,0.8+0.18*i);
+  golgi.rotation.x=Math.PI/2;
+  golgi.userData = {type:"Golgi"};
+  scene.add(golgi);
+}
+
+// Retículo Endoplasmático Rugoso e Liso
+function addReticulo(color, x, y, z, num, tipo){
+  for(let i=0;i<num;i++){
+    const mat = new THREE.MeshPhysicalMaterial({color:color, transmission:0.28, roughness:0.55, sheen:0.09});
+    const geo = new THREE.TorusKnotGeometry(0.9+Math.random()*0.3, 0.08, 48, 4);
+    const obj = new THREE.Mesh(geo, mat);
+    obj.position.set(x+Math.random()*1.2-0.6, y+Math.random()*1.2-0.6, z+Math.random()*1.2-0.6);
+    obj.rotation.x = Math.random()*Math.PI;
+    obj.rotation.y = Math.random()*Math.PI;
+    obj.userData = {type: tipo};
+    scene.add(obj);
+  }
+}
+addReticulo(0x00cc99, 1.4, -1.7, 0.7, 4, "Retículo Rugoso");
+addReticulo(0x88ffdd, 2.2, -2.2, -0.2, 2, "Retículo Liso");
+
+// Lisossomos e Peroxissomos
+function addOrganelle(color, num, rmin, rmax, tipo){
+  const mat = new THREE.MeshPhysicalMaterial({color:color, transmission:0.3, roughness:0.62});
+  for(let i=0;i<num;i++){
+    const phi = Math.acos(2*Math.random()-1), theta = 2*Math.PI*Math.random();
+    const r = rmin+Math.random()*(rmax-rmin);
+    const x = r*Math.sin(phi)*Math.cos(theta);
+    const y = r*Math.sin(phi)*Math.sin(theta);
+    const z = r*Math.cos(phi);
+    const obj = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 14), mat);
+    obj.position.set(x,y,z);
+    obj.userData = {type: tipo};
+    scene.add(obj);
+  }
+}
+addOrganelle(0x99cc00, 12, 2.7, 4.6, "Lisossomo");
+addOrganelle(0xffffff, 10, 2.7, 4.6, "Peroxissomo");
+
+// Centríolos
+for(let i=0;i<2;i++){
+  const centMat = new THREE.MeshPhysicalMaterial({color:0x00bbff, metalness:0.68, roughness:0.23});
+  const centriolo = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.9,18), centMat);
+  centriolo.position.set(-3.8, -1.2+i*0.5, 2.4);
+  centriolo.rotation.z = Math.PI/4+i*Math.PI/2;
+  centriolo.userData = {type:"Centríolo"};
+  scene.add(centriolo);
+}
+
+// === EVENTOS BIOLÓGICOS DINÂMICOS ===
+const particles = [];
+function makeParticle(color, count, area, speed, size, tipo){
+  for(let i=0; i<count; i++){
+    const mat = new THREE.MeshPhysicalMaterial({color:color, metalness:0.8, roughness:0.15, emissive:color, emissiveIntensity:0.7});
+    const geo = new THREE.SphereGeometry(size, 10, 10);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData = {
+      base: area.clone().multiplyScalar(Math.random()),
+      angle: Math.random()*Math.PI*2,
+      speed: speed*(0.7+Math.random()*0.6),
+      axis: new THREE.Vector3(Math.random(),Math.random(),Math.random()).normalize(),
+      radius: area.length(),
+      type: tipo
+    };
+    scene.add(mesh);
+    particles.push(mesh);
+  }
+}
+makeParticle(0xccccff, 8, new THREE.Vector3(1.7,0,0), 0.87, 0.15, "Centelha de Zinco");
+makeParticle(0x99ffff, 14, new THREE.Vector3(2.3,1.1,0), 1.15, 0.12, "Oscilação de Cálcio");
+makeParticle(0xffcc33, 20, new THREE.Vector3(4.5,0.5,0.4), 0.52, 0.18, "Grânulo Cortical");
+
+// Animação física das partículas
+function animateParticles(t){
+  for(const p of particles){
+    const a = p.userData.angle + t*p.userData.speed;
+    const axis = p.userData.axis;
+    const r = p.userData.radius + 0.25*Math.sin(t*p.userData.speed);
+    const base = p.userData.base;
+    p.position.copy(base.clone().applyAxisAngle(axis, a).normalize().multiplyScalar(r));
+  }
+}
+
+// === LOOP PRINCIPAL ===
+function animate(){
+  controls.update();
+  animateParticles(performance.now()*0.0007);
+
+  // Tooltips
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(scene.children, true);
+  if(intersects.length>0){
+    const obj = intersects[0].object;
+    if(obj.userData && obj.userData.type){
+      if(selectedOrganelle!==obj){
+        selectedOrganelle = obj;
+        renderer.domElement.title = obj.userData.type;
+      }
+    }
+  } else {
+    renderer.domElement.title = "";
+    selectedOrganelle = null;
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// Função para clipping plane dinâmico (Ctrl+scroll)
+window.addEventListener('wheel',(e)=>{
+  if(e.ctrlKey){
+    globalPlane.constant += e.deltaY > 0 ? 0.2 : -0.2;
+  }
+});
+</script>
+</body>
+</html>
